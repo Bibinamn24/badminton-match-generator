@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>Agni Siragugal 6PM Team Generator</title>
+
+<style>
+
+*{box-sizing:border-box;}
+
+body{
+font-family:'Segoe UI',Arial;
+margin:0;
+padding:40px;
+text-align:center;
+
+background:
+linear-gradient(rgba(0,0,0,0.55),rgba(0,0,0,0.55)),
+url("https://turftown.in/_next/image?url=https%3A%2F%2Fturftown.s3.ap-south-1.amazonaws.com%2Fsuper_admin%2Ftt-1737786901259.webp&w=3840&q=75");
+
+background-size:cover;
+background-position:center;
+background-attachment:fixed;
+
+color:white;
+}
+
+h1{
+font-size:38px;
+margin-bottom:35px;
+text-shadow:2px 2px 10px black;
+}
+
+.modeSelect{
+margin-bottom:30px;
+}
+
+.container{
+display:flex;
+justify-content:center;
+gap:40px;
+flex-wrap:wrap;
+margin-bottom:30px;
+}
+
+.group{
+background:rgba(255,255,255,0.15);
+backdrop-filter:blur(10px);
+padding:25px;
+border-radius:16px;
+width:270px;
+box-shadow:0 8px 25px rgba(0,0,0,0.4);
+}
+
+.group input{
+width:95%;
+margin:6px 0;
+padding:9px;
+border-radius:8px;
+border:none;
+}
+
+button{
+padding:11px 18px;
+border:none;
+border-radius:10px;
+cursor:pointer;
+font-weight:600;
+margin-top:10px;
+}
+
+.addBtn{background:#00c853;color:white;}
+.generateBtn{background:#ff9800;color:white;}
+.clearBtn{background:#e53935;color:white;}
+
+#results{margin-top:35px;display:none;}
+
+.card{
+background:rgba(255,255,255,0.95);
+color:black;
+padding:25px;
+border-radius:18px;
+margin-top:25px;
+}
+
+table{
+margin:auto;
+border-collapse:collapse;
+margin-top:18px;
+width:90%;
+}
+
+th{
+background:#2c3e50;
+color:white;
+padding:10px;
+}
+
+td{
+padding:9px;
+border-bottom:1px solid #ddd;
+}
+
+.score{
+width:55px;
+padding:6px;
+}
+
+.editIcon{
+cursor:pointer;
+margin-left:10px;
+font-size:14px;
+color:#555;
+}
+
+#winnerBanner{
+font-size:32px;
+font-weight:bold;
+color:#FFD700;
+margin-top:20px;
+}
+
+.confetti{
+position:fixed;
+width:10px;
+height:10px;
+top:-10px;
+animation:fall 3s linear infinite;
+}
+
+@keyframes fall{
+to{transform:translateY(100vh) rotate(720deg);}
+}
+
+#playFinalBtn{
+background:#6a1b9a;
+color:white;
+margin-top:20px;
+}
+
+#finalCard{display:none;}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>🏸 Agni Siragugal 6PM Match Generator</h1>
+
+<div class="modeSelect">
+<button onclick="setMode('players')">👥 Add Players</button>
+<button onclick="setMode('teams')">🏸 Add Teams</button>
+</div>
+
+<div id="playerMode">
+
+<div class="container">
+
+<div class="group">
+<h3>Group A</h3>
+<div id="groupA">
+<input placeholder="Player name">
+<input placeholder="Player name">
+</div>
+<button class="addBtn" onclick="addPlayer('groupA')">➕ Add Player</button>
+</div>
+
+<div class="group">
+<h3>Group B</h3>
+<div id="groupB">
+<input placeholder="Player name">
+<input placeholder="Player name">
+</div>
+<button class="addBtn" onclick="addPlayer('groupB')">➕ Add Player</button>
+</div>
+
+</div>
+
+</div>
+
+<div id="teamMode" style="display:none">
+
+<div class="group" style="margin:auto;width:350px;">
+<h3>Teams</h3>
+
+<div id="teamInputs">
+<input placeholder="Team name (ex: John & Alex)">
+<input placeholder="Team name (ex: Sam & Ravi)">
+</div>
+
+<button class="addBtn" onclick="addTeam()">➕ Add Team</button>
+
+</div>
+
+</div>
+
+<button class="generateBtn" onclick="generate()">🏸 Generate Fixtures</button>
+<button class="clearBtn" onclick="clearAll()">🧹 Clear</button>
+
+<div id="results">
+
+<div class="card">
+<h2>🏆 Teams</h2>
+<div id="teams"></div>
+</div>
+
+<div class="card">
+<h2>📅 Match Schedule</h2>
+<div id="schedule"></div>
+</div>
+
+<div class="card">
+<h2>📊 Points Table</h2>
+<div id="pointsTable"></div>
+<button id="playFinalBtn" style="display:none" onclick="showFinal()">🏆 Play Final</button>
+</div>
+
+<div class="card" id="finalCard">
+<h2>🏆 Grand Final</h2>
+<div id="finalMatch"></div>
+</div>
+
+</div>
+
+<script>
+
+let teams=[]
+let tableData={}
+let mode="players"
+
+function setMode(m){
+mode=m
+document.getElementById("playerMode").style.display=m=="players"?"block":"none"
+document.getElementById("teamMode").style.display=m=="teams"?"block":"none"
+}
+
+function addPlayer(group){
+let div=document.getElementById(group)
+let input=document.createElement("input")
+input.placeholder="Player name"
+div.appendChild(input)
+}
+
+function addTeam(){
+let div=document.getElementById("teamInputs")
+let input=document.createElement("input")
+input.placeholder="Team name"
+div.appendChild(input)
+}
+
+function getPlayers(group){
+let inputs=document.querySelectorAll("#"+group+" input")
+let players=[]
+inputs.forEach(i=>{
+if(i.value.trim()!="")
+players.push(i.value.trim())
+})
+return players
+}
+
+function generate(){
+
+teams=[]
+
+if(mode=="players"){
+
+let A=getPlayers("groupA")
+let B=getPlayers("groupB")
+
+let min=Math.min(A.length,B.length)
+
+for(let i=0;i<min;i++){
+teams.push(A[i]+" & "+B[i])
+}
+
+}
+
+else{
+
+document.querySelectorAll("#teamInputs input").forEach(i=>{
+if(i.value.trim()!="")
+teams.push(i.value.trim())
+})
+
+}
+
+if(teams.length<2){
+alert("Add at least 2 teams")
+return
+}
+
+document.getElementById("results").style.display="block"
+
+showTeams()
+generateSchedule()
+
+}
+
+function showTeams(){
+
+let html=""
+
+teams.forEach((t,i)=>{
+
+html+=`
+<p>
+<b>Team ${i+1}</b> :
+<input value="${t}" id="team${i}" disabled>
+<span class="editIcon" onclick="editTeam(${i})">✏️</span>
+</p>
+`
+
+})
+
+html+=`<button onclick="saveTeams()">Save Teams</button>`
+
+document.getElementById("teams").innerHTML=html
+
+}
+
+function editTeam(i){
+document.getElementById("team"+i).disabled=false
+}
+
+function saveTeams(){
+
+teams=[]
+
+document.querySelectorAll("#teams input").forEach(i=>{
+teams.push(i.value)
+i.disabled=true
+})
+
+generateSchedule()
+
+}
+
+function generateSchedule(){
+
+let html="<table>"
+html+="<tr><th>Match</th><th>Team1</th><th>Score</th><th>Team2</th><th>Score</th><th>Winner</th></tr>"
+
+let match=0
+
+for(let i=0;i<teams.length;i++){
+for(let j=i+1;j<teams.length;j++){
+
+match++
+
+html+=`
+<tr>
+<td>${match}</td>
+<td>${teams[i]}</td>
+<td><input class="score"></td>
+<td>${teams[j]}</td>
+<td><input class="score"></td>
+<td>
+<select onchange="updatePoints()">
+<option value="">--</option>
+<option value="${teams[i]}">${teams[i]}</option>
+<option value="${teams[j]}">${teams[j]}</option>
+</select>
+</td>
+</tr>
+`
+}
+}
+
+html+="</table>"
+
+document.getElementById("schedule").innerHTML=html
+
+tableData={}
+teams.forEach(t=>{
+tableData[t]={points:0,gap:0}
+})
+
+renderPoints()
+
+}
+
+function updatePoints(){
+
+let rows=document.querySelectorAll("#schedule table tr")
+
+for(let t in tableData){
+tableData[t].points=0
+tableData[t].gap=0
+}
+
+let finishedMatches=0
+let totalMatches=rows.length-1
+
+rows.forEach((row,i)=>{
+
+if(i==0)return
+
+let team1=row.cells[1].innerText
+let team2=row.cells[3].innerText
+
+let s1=row.cells[2].querySelector("input").value
+let s2=row.cells[4].querySelector("input").value
+
+let winner=row.cells[5].querySelector("select").value
+
+if(winner!="") finishedMatches++
+
+if(s1!=""&&s2!=""){
+
+let diff=Math.abs(s1-s2)
+
+if(winner==team1){
+tableData[team1].points+=2
+tableData[team1].gap+=diff
+tableData[team2].gap-=diff
+}
+
+if(winner==team2){
+tableData[team2].points+=2
+tableData[team2].gap+=diff
+tableData[team1].gap-=diff
+}
+
+}
+
+})
+
+renderPoints()
+
+if(finishedMatches==totalMatches){
+document.getElementById("playFinalBtn").style.display="inline-block"
+}
+
+}
+
+function renderPoints(){
+
+let arr=[]
+
+for(let t in tableData){
+arr.push({team:t,...tableData[t]})
+}
+
+arr.sort((a,b)=>{
+if(b.points!=a.points) return b.points-a.points
+return b.gap-a.gap
+})
+
+let html="<table>"
+html+="<tr><th>Pos</th><th>Team</th><th>Points</th><th>GAP</th></tr>"
+
+arr.forEach((t,i)=>{
+html+=`
+<tr>
+<td>${i+1}</td>
+<td>${t.team}</td>
+<td>${t.points}</td>
+<td>${t.gap}</td>
+</tr>
+`
+})
+
+html+="</table>"
+
+document.getElementById("pointsTable").innerHTML=html
+
+updateFinal(arr)
+
+}
+
+function showFinal(){
+document.getElementById("finalCard").style.display="block"
+}
+
+function updateFinal(arr){
+
+if(arr.length<2)return
+
+let t1=arr[0].team
+let t2=arr[1].team
+
+let html=`
+<h3>${t1} vs ${t2}</h3>
+<input class="score" id="f1"> -
+<input class="score" id="f2">
+<br><br>
+<button onclick="declareWinner('${t1}','${t2}')">Declare Winner</button>
+<div id="winnerBanner"></div>
+`
+
+document.getElementById("finalMatch").innerHTML=html
+
+}
+
+function declareWinner(t1,t2){
+
+let s1=document.getElementById("f1").value
+let s2=document.getElementById("f2").value
+
+if(s1==""||s2==""){
+alert("Enter final score")
+return
+}
+
+let winner=s1>s2?t1:t2
+
+document.getElementById("winnerBanner").innerHTML="🏆 CHAMPION : "+winner
+
+launchConfetti()
+
+}
+
+function launchConfetti(){
+
+for(let i=0;i<60;i++){
+
+let c=document.createElement("div")
+c.className="confetti"
+c.style.left=Math.random()*100+"vw"
+
+c.style.background=["red","yellow","blue","green","orange","pink"][Math.floor(Math.random()*6)]
+
+document.body.appendChild(c)
+
+setTimeout(()=>{c.remove()},4000)
+
+}
+
+}
+
+function clearAll(){
+
+document.querySelectorAll("input").forEach(i=>i.value="")
+
+document.getElementById("teams").innerHTML=""
+document.getElementById("schedule").innerHTML=""
+document.getElementById("pointsTable").innerHTML=""
+document.getElementById("results").style.display="none"
+document.getElementById("finalCard").style.display="none"
+document.getElementById("playFinalBtn").style.display="none"
+
+}
+
+</script>
+
+</body>
+</html>
